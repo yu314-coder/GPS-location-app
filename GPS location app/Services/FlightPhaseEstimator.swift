@@ -46,6 +46,24 @@ final class FlightPhaseEstimator {
     private var peakAltitude: Double = 0
     /// How long the current phase has held, so a transient cannot flip it.
     private var phaseHeldFor: TimeInterval = 0
+    /// The cabin altitude counted as the ground: where recording began, and after a landing, the
+    /// airport just landed at, so a second flight in the same recording is found the same way.
+    private var groundLevel: Double = 0
+
+    /// THE DESCENT, AS TIMING ONLY (build 112). When the cabin had fallen DESCENT_DROP below its
+    /// highest level while descending; nil before. On BR215 (Taoyuan-Singapore, ADS-B) the phase
+    /// alone said DESCENT at 10:50, when the aircraft stepped down from 34,000 to 32,000 ft and the
+    /// cabin fell 229 m, and then flickered between DESCENT and CRUISE through the real descent.
+    /// The drop separates the two: this latched at 13:56:34-13:56:36 on all three devices, and
+    /// the aircraft left its cruise level at about 13:56. It is never read as an altitude.
+    private(set) var descentStartedAt: Date?
+    /// When the cabin came back to the ground after a descent: the landing. On BR215 14:24:13-14
+    /// on the two devices that recorded it, against 14:24:10 on ADS-B.
+    private(set) var landedAt: Date?
+    private var notFallingFor: TimeInterval = 0
+    private let DESCENT_DROP = 300.0              // m below the cabin's highest level
+    private let LANDED_FRACTION = 0.1             // of that highest level, above the ground
+    private let LANDED_SETTLE: TimeInterval = 60  // the cabin has stopped falling this long
 
     // A pressurised cabin sits far above any building or road gradient, and gets there over
     // minutes rather than seconds.
@@ -77,6 +95,7 @@ final class FlightPhaseEstimator {
     func reset() {
         phase = .ground; altitude = 0; initialised = false; climbRate = 0
         lastSample = nil; peakAltitude = 0; phaseHeldFor = 0
+        groundLevel = 0; descentStartedAt = nil; landedAt = nil; notFallingFor = 0
     }
 
     /// Feed the relative altitude reported by the barometer, in metres.
@@ -94,11 +113,12 @@ final class FlightPhaseEstimator {
         let rate = (smoothed - altitude) / dt
         altitude = smoothed
         climbRate += (rate - climbRate) * min(dt / (45.0 + dt), 1.0)
-        peakAltitude = max(peakAltitude, altitude)
+        let height = altitude - groundLevel
+        peakAltitude = max(peakAltitude, height)
         phaseHeldFor += dt
 
         let next: Phase
-        if altitude < AIRBORNE_ALTITUDE_GAIN * 0.4 && peakAltitude < AIRBORNE_ALTITUDE_GAIN {
+        if height < AIRBORNE_ALTITUDE_GAIN * 0.4 && peakAltitude < AIRBORNE_ALTITUDE_GAIN {
             next = .ground
         } else if climbRate > CLIMB_RATE_THRESHOLD {
             next = .climb
@@ -115,6 +135,22 @@ final class FlightPhaseEstimator {
             if phaseHeldFor > PHASE_CONFIRM_SECONDS || next == .ground {
                 phase = next
                 phaseHeldFor = 0
+            }
+        }
+        guard phase != .ground else { return }
+        if descentStartedAt == nil, phase == .descent, peakAltitude - height >= DESCENT_DROP {
+            descentStartedAt = time
+        }
+        // LANDED. Once the plane has started down, the cabin coming back to within a tenth of its
+        // highest level and no longer falling is the landing. Without this the phase never left the
+        // air again - the ground test above needs a peak under 120 m - so a recording that went on
+        // after landing kept flying.
+        if descentStartedAt != nil {
+            notFallingFor = climbRate < -CLIMB_RATE_THRESHOLD ? 0 : notFallingFor + dt
+            if height <= peakAltitude * LANDED_FRACTION, notFallingFor >= LANDED_SETTLE {
+                phase = .ground; phaseHeldFor = 0
+                groundLevel = altitude; peakAltitude = 0
+                descentStartedAt = nil; notFallingFor = 0; landedAt = time
             }
         }
     }
