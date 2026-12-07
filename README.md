@@ -85,7 +85,7 @@ rest of the ride is drawn off by roughly however far it moved.
 📄 **[Read the paper](https://github.com/yu314-coder/GPS-location-app/releases/tag/v1.0-paper)**
 — how it works, how accurate the current version is against GPS for each kind of travel in its own section (motorcycle, walking, car, plane), how the built-in networks are built, what each part of the method adds,
 where it goes wrong, and what did not work, with every journey listed. Thirty-two pages.
-[LaTeX source](paper/). The paper also ships inside the app: **Settings → Velocity Mode → Read the
+The paper also ships inside the app: **Settings → Velocity Mode → Read the
 paper**, alongside an interactive version with the equations and error charts.
 
 The in-app copy updates itself. A revision uploaded to that release reaches readers without an
@@ -186,7 +186,7 @@ After stopping a session, a full summary is presented:
 ### Apple Watch Companion
 
 - Full standalone watch app with live tracking
-- The iPhone's speed engine on the wrist in Velocity Mode — the same code and the same network weights, checked byte for byte before every release (`scripts/check_watch_engine.sh`): the iPhone's relayed speed first while it is connected, then the bundled neural network until the watch has learned 3,000 examples of its own, then its learned store (the algorithm). Like the iPhone it learns only in a vehicle. Pinning one engine is a developer option
+- The iPhone's speed engine on the wrist in Velocity Mode — the same code and the same network weights, checked byte for byte before every release: the iPhone's relayed speed first while it is connected, then the bundled neural network until the watch has learned 3,000 examples of its own, then its learned store (the algorithm). Like the iPhone it learns only in a vehicle. Pinning one engine is a developer option
 - Developer options hidden as on the iPhone: five taps on the version in the watch's Settings show the engine choice, tracking sensitivity, network refresh, GPS and debug readouts, and the HealthKit test tab
 - Swipe-through live pages: the speed with what set it (GPS, iPhone, Neural, Algorithm, steps), both engines side by side against the iPhone and GPS, a live route map, controls, and full details
 - Real-time metrics, maps, signal quality, iPhone-assisted scalar motion acceleration, GPS quality, and climb rate on-wrist
@@ -277,9 +277,7 @@ GPS location app Watch App/ # watchOS companion
 
 WorkoutWidget/              # Widget + Live Activity extension
 
-paper/                      # LaTeX source, figures and PDF for the Velocity Mode paper
-scripts/                    # release.sh — archive, export and upload in one command
-docs/icon-history/          # the icons the current one replaced, and why
+paper/                      # the Velocity Mode paper (PDF)
 ```
 
 ## Documentation
@@ -287,28 +285,7 @@ docs/icon-history/          # the icons the current one replaced, and why
 | Document | What it covers |
 |---|---|
 | [paper/velocity_mode.pdf](paper/velocity_mode.pdf) | The Velocity Mode method, its measured accuracy, and its failure modes |
-| [RESEARCH_GPS_ALTERNATIVES.md](RESEARCH_GPS_ALTERNATIVES.md) | Survey of GPS-free positioning approaches, with notes on which survived contact with measurement |
 | [CARPLAY_README.md](CARPLAY_README.md) | CarPlay entitlement and setup |
-| [scripts/release.sh](scripts/release.sh) | Archive, export and upload to App Store Connect in one command |
-| [docs/icon-history/](docs/icon-history/) | Previous app icons and the reasoning behind each change |
-
----
-
-## Releasing
-
-```bash
-scripts/release.sh --bump     # bump the build number, archive, export, upload
-```
-
-Credentials are already on the machine and are not in this repo: the `.p8` sits in one of the
-directories `altool` searches by itself, and the key and issuer IDs are in
-`~/.config/appstoreconnect/gps-location-app.env`.
-
-The script also strips the build machine's OS stamp before exporting. Xcode records the host's
-build number in `BuildMachineOSBuild`, and on a macOS beta that is a beta seed — which Apple reads
-as "built against a beta SDK" and answers with ITMS-90111, by email, *after* the upload has
-succeeded and the build has validated. Nothing at upload time reveals it, so the fix belongs in
-the script rather than in someone's memory.
 
 ---
 

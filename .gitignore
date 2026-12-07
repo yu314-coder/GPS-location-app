@@ -29,3 +29,17 @@ paper/*.log
 paper/*.out
 paper/*.bbl
 paper/*.blg
+
+# Development only — kept locally, not published
+paper/*.tex
+paper/figures/
+paper/tables/
+paper/app_numbers.py
+paper/make_arxiv.sh
+scripts/
+docs/
+RESEARCH_GPS_ALTERNATIVES.md
+*.png
+!GPS-location-app.png
+!**/Assets.xcassets/**/*.png
+!GPS location app/Resources/**/*.png
